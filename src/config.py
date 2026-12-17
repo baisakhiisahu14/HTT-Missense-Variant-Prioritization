@@ -1,0 +1,28 @@
+from pathlib import Path
+
+
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+
+DATA_DIR = PROJECT_ROOT / "data"
+RAW_DATA_DIR = DATA_DIR / "raw"
+PROCESSED_DATA_DIR = DATA_DIR / "processed"
+
+RESULTS_DIR = PROJECT_ROOT / "results"
+FIGURES_DIR = RESULTS_DIR / "figures"
+TABLES_DIR = RESULTS_DIR / "tables"
+
+CLINVAR_FILE = RAW_DATA_DIR / "variant_summary.txt.gz"
+ALPHAMISSENSE_FILE = RAW_DATA_DIR / "AlphaMissense_hg38.tsv.gz"
+ALIGNMENT_FILE = PROCESSED_DATA_DIR / "HTT_Mammalian_Alignment.fasta"
+
+FINAL_RESULTS_FILE = (
+    TABLES_DIR / "HTT_Final_Validated_Prioritization.csv"
+)
+
+ALPHAMISSENSE_BENIGN_THRESHOLD = 0.34
+ALPHAMISSENSE_PATHOGENIC_THRESHOLD = 0.564
+
+CONSERVATION_THRESHOLD = 0.80
+MINIMUM_SEQUENCE_SUPPORT = 2
+
+HUMAN_UNIPROT_ID = "P42858"
