@@ -1,0 +1,52 @@
+from pathlib import Path
+import pandas as pd
+
+
+def generate_final_summary(base_path):
+    base_path = Path(base_path)
+
+    df = pd.read_csv(
+        base_path / "HTT_Final_Prioritized_Variants.csv"
+    )
+
+    print("=" * 55)
+    print("HTT VARIANT PRIORITIZATION: FINAL RESULTS")
+    print("=" * 55)
+
+    print("\n1. DATASET")
+    print("Total unique variants:", len(df))
+
+    print("\n2. CLINVAR CLASSIFICATION")
+    print(df["Germline classification"].value_counts(dropna=False))
+
+    print("\n3. ALPHAMISSENSE")
+    print(df["AM_Prediction"].value_counts())
+
+    print("\n4. CONSERVATION")
+    print(df["Conservation_Score"].describe())
+
+    print("\n5. COMPUTATIONAL PRIORITIZATION")
+    print(df["Computational_Priority"].value_counts())
+
+    print("\n6. HIGH-PRIORITY VARIANTS")
+    high = df[
+        df["Computational_Priority"]
+        == "High computational priority"
+    ]
+
+    print("Total:", len(high))
+    print(
+        "Mean AlphaMissense score:",
+        round(high["Mean_AM_Score"].mean(), 4)
+    )
+    print(
+        "Mean conservation:",
+        round(high["Conservation_Score"].mean(), 4)
+    )
+
+    print("\n7. SENSITIVITY ANALYSIS")
+    sensitivity = pd.read_csv(
+        base_path / "HTT_Priority_Sensitivity_Analysis.csv"
+    )
+
+    print(sensitivity.to_string(index=False))
