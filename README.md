@@ -122,5 +122,3 @@ Jaypee University of Information Technology
 ---
 
 This repository is an academic computational research project.
-
-Sensitivity analysis produced between 34 and 59 high-priority candidates across the tested configurations.
