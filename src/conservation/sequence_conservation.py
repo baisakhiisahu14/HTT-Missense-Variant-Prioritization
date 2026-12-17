@@ -79,7 +79,6 @@ def calculate_conservation(alignment_file, human_id="P42858"):
 
     return pd.DataFrame(results)
 
-
 def save_conservation_data(df, output_path):
     output_path = Path(output_path)
     output_path.parent.mkdir(
