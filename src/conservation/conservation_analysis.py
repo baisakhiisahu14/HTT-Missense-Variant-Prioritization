@@ -1,43 +1,35 @@
-
 import numpy as np
 import pandas as pd
-
 from Bio import AlignIO
 from collections import Counter
 
 
 def calculate_conservation(alignment_file):
-    """
-    Calculate residue-level evolutionary conservation
-    using normalized Shannon entropy.
-
-    The alignment must contain a human huntingtin sequence.
-    """
-
     alignment = AlignIO.read(alignment_file, "fasta")
 
     human_record = next(
-        record for record in alignment
-        if "P42858" in record.id
-        or "human" in record.id.lower()
+        (
+            record for record in alignment
+            if "P42858" in record.id
+            or "human" in record.id.lower()
+        ),
+        None
     )
 
-    human_sequence = str(human_record.seq)
+    if human_record is None:
+        raise ValueError("Human HTT sequence not found in alignment.")
 
     results = []
     human_position = 0
 
-    for column_index in range(
-        alignment.get_alignment_length()
-    ):
-
+    for column_index in range(alignment.get_alignment_length()):
         residues = [
-            record.seq[column_index]
+            str(record.seq[column_index])
             for record in alignment
-            if record.seq[column_index] not in ["-", "X", "?"]
+            if str(record.seq[column_index]) not in ["-", "X", "?"]
         ]
 
-        human_residue = human_sequence[column_index]
+        human_residue = str(human_record.seq[column_index])
 
         if human_residue == "-":
             continue
@@ -46,25 +38,17 @@ def calculate_conservation(alignment_file):
 
         if len(residues) < 2:
             conservation_score = np.nan
-
         else:
             counts = Counter(residues)
-            frequencies = np.array(
-                list(counts.values()), dtype=float
-            ) / len(residues)
+            frequencies = np.array(list(counts.values())) / len(residues)
 
-            entropy = -np.sum(
-                frequencies * np.log2(frequencies)
-            )
-
+            entropy = -np.sum(frequencies * np.log2(frequencies))
             max_entropy = np.log2(len(residues))
 
-            if max_entropy == 0:
-                conservation_score = 1.0
-            else:
-                conservation_score = (
-                    1 - entropy / max_entropy
-                )
+            conservation_score = (
+                1 - entropy / max_entropy
+                if max_entropy > 0 else 1.0
+            )
 
         results.append({
             "Human_Position": human_position,
