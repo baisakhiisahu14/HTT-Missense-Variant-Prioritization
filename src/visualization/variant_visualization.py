@@ -1,106 +1,188 @@
 from pathlib import Path
-import pandas as pd
+
 import matplotlib.pyplot as plt
-import seaborn as sns
+import pandas as pd
 
 
-def plot_sensitivity_heatmap(
-    sensitivity_path,
-    output_path
+def plot_priority_distribution(
+    df,
+    priority_column="Final_Priority",
+    output_path=None
 ):
-    sensitivity = pd.read_csv(sensitivity_path)
+    if priority_column not in df.columns:
+        raise KeyError(
+            f"Missing priority column: {priority_column}"
+        )
 
-    pivot = sensitivity.pivot(
-        index="AM_Threshold",
-        columns="Conservation_Threshold",
-        values="High_Priority_Count"
+    counts = (
+        df[priority_column]
+        .value_counts()
+        .reindex(
+            [
+                "High",
+                "Moderate",
+                "Lower",
+                "Insufficient conservation evidence"
+            ],
+            fill_value=0
+        )
     )
 
-    plt.figure(figsize=(9, 6))
+    fig, ax = plt.subplots(figsize=(9, 6))
 
-    sns.heatmap(
-        pivot,
-        annot=True,
-        fmt=".0f",
-        cmap="YlOrRd",
-        linewidths=0.5
+    counts.plot(
+        kind="bar",
+        ax=ax
     )
 
-    plt.title(
-        "Sensitivity Analysis of HTT Variant Prioritization",
-        fontsize=14
-    )
-    plt.xlabel("Conservation Threshold")
-    plt.ylabel("AlphaMissense Threshold")
-    plt.tight_layout()
+    ax.set_title("HTT Variant Computational Priority Distribution")
+    ax.set_xlabel("Computational Priority")
+    ax.set_ylabel("Number of Variants")
+    ax.tick_params(axis="x", rotation=25)
 
-    output_path = Path(output_path)
-    output_path.parent.mkdir(parents=True, exist_ok=True)
+    fig.tight_layout()
 
-    plt.savefig(output_path, dpi=300)
-    plt.show()
+    if output_path is not None:
+        output_path = Path(output_path)
+        output_path.parent.mkdir(
+            parents=True,
+            exist_ok=True
+        )
+        fig.savefig(
+            output_path,
+            dpi=300,
+            bbox_inches="tight"
+        )
+
+    plt.close(fig)
 
 
 def plot_alphamissense_distribution(
-    variants_path,
-    output_path
+    df,
+    score_column="am_pathogenicity",
+    output_path=None
 ):
-    df = pd.read_csv(variants_path)
+    if score_column not in df.columns:
+        raise KeyError(
+            f"Missing AlphaMissense score column: {score_column}"
+        )
 
-    plt.figure(figsize=(9, 5))
+    scores = pd.to_numeric(
+        df[score_column],
+        errors="coerce"
+    ).dropna()
 
-    plt.hist(
-        df["Mean_AM_Score"].dropna(),
+    fig, ax = plt.subplots(figsize=(9, 6))
+
+    ax.hist(
+        scores,
         bins=30,
         edgecolor="black"
     )
 
-    plt.axvline(
-        0.564,
+    ax.axvline(
+        0.34,
         linestyle="--",
-        label="AlphaMissense threshold (0.564)"
+        label="Likely benign threshold"
     )
 
-    plt.xlabel("AlphaMissense Pathogenicity Score")
-    plt.ylabel("Number of Variants")
-    plt.title("Distribution of AlphaMissense Scores in HTT Variants")
-    plt.legend()
-    plt.tight_layout()
+    ax.axvline(
+        0.564,
+        linestyle="--",
+        label="Likely pathogenic threshold"
+    )
 
-    output_path = Path(output_path)
-    output_path.parent.mkdir(parents=True, exist_ok=True)
+    ax.set_title("AlphaMissense Score Distribution")
+    ax.set_xlabel("AlphaMissense Pathogenicity Score")
+    ax.set_ylabel("Number of Variants")
+    ax.legend()
 
-    plt.savefig(output_path, dpi=300)
-    plt.show()
+    fig.tight_layout()
 
-
-def plot_alphamissense_vs_conservation(
-    variants_path,
-    output_path
-):
-    df = pd.read_csv(variants_path)
-
-    plt.figure(figsize=(9, 6))
-
-    for category, group in df.groupby("Computational_Priority"):
-        plt.scatter(
-            group["Mean_AM_Score"],
-            group["Conservation_Score"],
-            label=category,
-            alpha=0.75
+    if output_path is not None:
+        output_path = Path(output_path)
+        output_path.parent.mkdir(
+            parents=True,
+            exist_ok=True
+        )
+        fig.savefig(
+            output_path,
+            dpi=300,
+            bbox_inches="tight"
         )
 
-    plt.axvline(0.564, linestyle="--")
-    plt.axhline(0.90, linestyle="--")
+    plt.close(fig)
 
-    plt.xlabel("AlphaMissense Pathogenicity Score")
-    plt.ylabel("Evolutionary Conservation Score")
-    plt.title("AlphaMissense vs Evolutionary Conservation in HTT Variants")
-    plt.legend()
-    plt.tight_layout()
 
-    output_path = Path(output_path)
-    output_path.parent.mkdir(parents=True, exist_ok=True)
+def plot_score_vs_conservation(
+    df,
+    score_column="am_pathogenicity",
+    conservation_column="Conservation_Score",
+    priority_column="Final_Priority",
+    output_path=None
+):
+    required_columns = [
+        score_column,
+        conservation_column,
+        priority_column
+    ]
 
-    plt.savefig(output_path, dpi=300)
-    plt.show()
+    missing = [
+        column for column in required_columns
+        if column not in df.columns
+    ]
+
+    if missing:
+        raise KeyError(
+            f"Missing plotting columns: {missing}"
+        )
+
+    result = df.copy()
+
+    result[score_column] = pd.to_numeric(
+        result[score_column],
+        errors="coerce"
+    )
+
+    result[conservation_column] = pd.to_numeric(
+        result[conservation_column],
+        errors="coerce"
+    )
+
+    result = result.dropna(
+        subset=[
+            score_column,
+            conservation_column
+        ]
+    )
+
+    fig, ax = plt.subplots(figsize=(9, 6))
+
+    for priority, group in result.groupby(priority_column):
+        ax.scatter(
+            group[score_column],
+            group[conservation_column],
+            label=priority,
+            alpha=0.7
+        )
+
+    ax.set_title("AlphaMissense Score vs Evolutionary Conservation")
+    ax.set_xlabel("AlphaMissense Pathogenicity Score")
+    ax.set_ylabel("Conservation Score")
+    ax.legend(title="Computational Priority")
+
+    fig.tight_layout()
+
+    if output_path is not None:
+        output_path = Path(output_path)
+        output_path.parent.mkdir(
+            parents=True,
+            exist_ok=True
+        )
+        fig.savefig(
+            output_path,
+            dpi=300,
+            bbox_inches="tight"
+        )
+
+    plt.close(fig)
