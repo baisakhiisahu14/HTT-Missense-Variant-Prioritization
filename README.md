@@ -109,7 +109,6 @@ AlphaMissense predictions and evolutionary conservation scores should not be int
 
 - [Methodology](docs/methodology.md)
 - [Data Dictionary](docs/data_dictionary.md)
-- [Reproducibility](docs/reproducibility.md)
 
 ## Author
 
