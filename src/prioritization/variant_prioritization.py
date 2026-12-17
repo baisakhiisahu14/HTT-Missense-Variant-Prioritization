@@ -1,13 +1,30 @@
 import pandas as pd
 
 
-def assign_priority(
+def run_sensitivity_analysis(
     df,
-    alphamissense_column="AlphaMissense_Classification",
+    alphamissense_column="am_pathogenicity",
     conservation_column="Conservation_Score",
     sequence_count_column="Number_of_Sequences",
-    conservation_threshold=0.8
+    alphamissense_thresholds=None,
+    conservation_thresholds=None
 ):
+    if alphamissense_thresholds is None:
+        alphamissense_thresholds = [
+            0.50,
+            0.564,
+            0.60,
+            0.70
+        ]
+
+    if conservation_thresholds is None:
+        conservation_thresholds = [
+            0.70,
+            0.80,
+            0.90,
+            0.95
+        ]
+
     required_columns = [
         alphamissense_column,
         conservation_column,
@@ -21,75 +38,66 @@ def assign_priority(
 
     if missing:
         raise KeyError(
-            f"Missing prioritization columns: {missing}"
+            f"Missing sensitivity analysis columns: {missing}"
         )
 
-    result = df.copy()
+    data = df.copy()
 
-    result[conservation_column] = pd.to_numeric(
-        result[conservation_column],
+    data[alphamissense_column] = pd.to_numeric(
+        data[alphamissense_column],
         errors="coerce"
     )
 
-    result[sequence_count_column] = pd.to_numeric(
-        result[sequence_count_column],
+    data[conservation_column] = pd.to_numeric(
+        data[conservation_column],
         errors="coerce"
     )
 
-    def determine_priority(row):
-        score = row[conservation_column]
-        sequence_count = row[sequence_count_column]
-        classification = row[alphamissense_column]
-
-        if (
-            pd.isna(score)
-            or pd.isna(sequence_count)
-            or sequence_count < 2
-        ):
-            return "Insufficient conservation evidence"
-
-        high_conservation = score >= conservation_threshold
-        high_am = classification == "Likely pathogenic"
-        intermediate_am = classification == "Ambiguous"
-
-        if high_am and high_conservation:
-            return "High"
-
-        if high_am or (
-            intermediate_am and high_conservation
-        ):
-            return "Moderate"
-
-        return "Lower"
-
-    result["Final_Priority"] = result.apply(
-        determine_priority,
-        axis=1
+    data[sequence_count_column] = pd.to_numeric(
+        data[sequence_count_column],
+        errors="coerce"
     )
 
-    return result
+    results = []
+
+    for am_threshold in alphamissense_thresholds:
+        for conservation_threshold in conservation_thresholds:
+
+            valid = (
+                data[alphamissense_column].notna()
+                & data[conservation_column].notna()
+                & data[sequence_count_column].ge(2)
+            )
+
+            high_priority = (
+                valid
+                & data[alphamissense_column].gt(am_threshold)
+                & data[conservation_column].ge(
+                    conservation_threshold
+                )
+            )
+
+            results.append({
+                "AlphaMissense_Threshold": am_threshold,
+                "Conservation_Threshold": conservation_threshold,
+                "High_Priority_Count": int(
+                    high_priority.sum()
+                ),
+                "Valid_Variant_Count": int(valid.sum())
+            })
+
+    return pd.DataFrame(results)
 
 
-def summarize_priorities(
-    df,
-    priority_column="Final_Priority"
-):
-    if priority_column not in df.columns:
-        raise KeyError(
-            f"Missing priority column: {priority_column}"
-        )
+def save_sensitivity_results(df, output_path):
+    from pathlib import Path
 
-    summary = (
-        df[priority_column]
-        .value_counts(dropna=False)
-        .rename_axis("Priority")
-        .reset_index(name="Variant_Count")
+    output_path = Path(output_path)
+    output_path.parent.mkdir(
+        parents=True,
+        exist_ok=True
     )
 
-    summary["Percentage"] = (
-        summary["Variant_Count"]
-        / len(df)
-        * 100
-    ).round(2)
+    df.to_csv(output_path, index=False)
 
-    return summary
+    return output_path
