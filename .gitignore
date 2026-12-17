@@ -1,0 +1,36 @@
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+
+# Jupyter Notebook
+.ipynb_checkpoints/
+
+# Virtual environments
+venv/
+env/
+.venv/
+
+# Temporary files
+*.tmp
+*.log
+.DS_Store
+Thumbs.db
+
+# Raw and large datasets
+data/raw/*
+!data/raw/README.md
+
+# Generated outputs
+*.csv
+*.tsv
+*.xlsx
+*.gz
+*.fasta
+*.fa
+*.aln
+
+# Environment variables
+.env
