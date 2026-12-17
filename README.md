@@ -67,7 +67,6 @@ HTT-Missense-Variant-Prioritization/
 ├── docs/
 │   ├── methodology.md
 │   ├── data_dictionary.md
-│   └── reproducibility.md
 │
 ├── results/
 │   ├── figures/
