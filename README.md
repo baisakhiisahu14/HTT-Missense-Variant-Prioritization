@@ -29,43 +29,99 @@ The objective is to identify computationally interesting variants for further in
 
 ## Methodology
 
-### 1. Variant Collection and Preprocessing
-ClinVar records were filtered, cleaned, deduplicated and mapped to a common HTT reference protein sequence of 3,142 amino acids.
+The computational workflow consists of:
 
-### 2. AlphaMissense Analysis
-AlphaMissense scores were integrated and grouped using the published thresholds:
+1. ClinVar data collection and preprocessing.
+2. Protein-level variant extraction and mapping.
+3. AlphaMissense pathogenicity annotation.
+4. HTT protein sequence retrieval from UniProt.
+5. Multiple sequence alignment using MAFFT.
+6. Evolutionary conservation analysis using Shannon entropy.
+7. Integration of pathogenicity and conservation evidence.
+8. Rule-based computational prioritization.
+9. Sensitivity analysis and candidate ranking.
 
-| Classification | Score |
+## Computational Tools
+
+| Tool / Library | Application |
 |---|---|
-| Likely Benign | < 0.34 |
-| Ambiguous | 0.34–0.564 |
-| Likely Pathogenic | > 0.564 |
+| Python | Computational analysis |
+| Pandas | Data processing |
+| NumPy | Numerical operations |
+| Biopython | Protein sequence analysis |
+| MAFFT | Multiple sequence alignment |
+| AlphaMissense | Pathogenicity prediction |
+| UniProt | Protein sequence retrieval |
+| Matplotlib | Data visualization |
+| Seaborn | Statistical visualization |
 
-### 3. Evolutionary Conservation
-Huntingtin protein sequences from human, mouse, rat and Takifugu were aligned using MAFFT.
+## Repository Structure
 
-Normalized Shannon entropy was used to estimate residue-level conservation.
+```text
+HTT-Missense-Variant-Prioritization/
+│
+├── data/
+│   ├── raw/
+│   └── processed/
+│
+├── docs/
+│   ├── methodology.md
+│   ├── data_dictionary.md
+│   └── reproducibility.md
+│
+├── results/
+│   ├── figures/
+│   └── tables/
+│
+├── src/
+│   ├── alphamissense/
+│   ├── conservation/
+│   ├── data_processing/
+│   ├── integration/
+│   ├── prioritization/
+│   ├── results/
+│   ├── visualization/
+│   ├── config.py
+│   └── main.py
+│
+├── requirements.txt
+└── README.md
+```
 
-### 4. Variant Prioritization
-AlphaMissense predictions and conservation evidence were combined using a transparent decision framework to assign computational priority categories.
+## Prioritization Framework
 
-### 5. Sensitivity Analysis
-Alternative thresholds, sequence requirements and alignment settings were examined to evaluate the stability of the prioritization results.
+Variants are categorized into four computational priority levels:
 
-## Key Findings
+| Category | Interpretation |
+|---|---|
+| High | Likely pathogenic AlphaMissense classification and high conservation |
+| Moderate | Likely pathogenic prediction or ambiguous prediction with high conservation |
+| Lower | Other combinations with sufficient conservation evidence |
+| Insufficient Conservation Evidence | Fewer than two valid sequence observations |
 
-| Analysis | Result |
-|---|---:|
-| Initial ClinVar records | 303 |
-| Unique HTT missense variants | 302 |
-| AlphaMissense matched variants | 302 |
-| Variants with conservation scores | 301 |
-| ClinVar VUS variants | 242 (80.13%) |
-| AlphaMissense likely benign | 221 |
-| AlphaMissense ambiguous | 30 |
-| AlphaMissense likely pathogenic | 51 |
-| High-priority variants | 48 |
-| Moderate-priority variants | 31 |
-| Lower-priority variants | 222 |
+## Scientific Disclaimer
+
+The prioritization framework provides computational evidence and does not establish clinical pathogenicity.
+
+AlphaMissense predictions and evolutionary conservation scores should not be interpreted as substitutes for experimental validation or clinical assessment.
+
+## Documentation
+
+- [Methodology](docs/methodology.md)
+- [Data Dictionary](docs/data_dictionary.md)
+- [Reproducibility](docs/reproducibility.md)
+
+## Author
+
+**Baisakhi Sahu**
+
+B.Tech Bioinformatics  
+Jaypee University of Information Technology
+
+[LinkedIn](https://www.linkedin.com/in/baisakhisahu/)
+
+---
+
+This repository is an academic computational research project.
 
 Sensitivity analysis produced between 34 and 59 high-priority candidates across the tested configurations.
