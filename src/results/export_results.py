@@ -2,72 +2,123 @@ from pathlib import Path
 import pandas as pd
 
 
-def rank_high_priority_variants(
-    variants,
-    output_path
+def export_final_results(
+    df,
+    output_directory="results/tables",
+    filename="HTT_Final_Validated_Prioritization.csv"
 ):
-    high_priority = variants[
-        variants["Computational_Priority"]
-        == "High computational priority"
+    output_directory = Path(output_directory)
+    output_directory.mkdir(
+        parents=True,
+        exist_ok=True
+    )
+
+    output_path = output_directory / filename
+
+    df.to_csv(
+        output_path,
+        index=False
+    )
+
+    return output_path
+
+
+def export_priority_summary(
+    df,
+    output_directory="results/tables"
+):
+    if "Final_Priority" not in df.columns:
+        raise KeyError(
+            "Missing required column: Final_Priority"
+        )
+
+    summary = (
+        df["Final_Priority"]
+        .value_counts(dropna=False)
+        .rename_axis("Final_Priority")
+        .reset_index(name="Variant_Count")
+    )
+
+    summary["Percentage"] = (
+        summary["Variant_Count"]
+        / len(df)
+        * 100
+    ).round(2)
+
+    output_directory = Path(output_directory)
+    output_directory.mkdir(
+        parents=True,
+        exist_ok=True
+    )
+
+    output_path = (
+        output_directory / "HTT_Priority_Summary.csv"
+    )
+
+    summary.to_csv(
+        output_path,
+        index=False
+    )
+
+    return output_path
+
+
+def export_top_candidates(
+    df,
+    output_directory="results/tables",
+    top_n=48
+):
+    if "Final_Priority" not in df.columns:
+        raise KeyError(
+            "Missing required column: Final_Priority"
+        )
+
+    if "am_pathogenicity" not in df.columns:
+        raise KeyError(
+            "Missing required column: am_pathogenicity"
+        )
+
+    if "Conservation_Score" not in df.columns:
+        raise KeyError(
+            "Missing required column: Conservation_Score"
+        )
+
+    candidates = df.loc[
+        df["Final_Priority"] == "High"
     ].copy()
 
-    high_priority = high_priority.sort_values(
-        by=["Mean_AM_Score", "Conservation_Score"],
-        ascending=False
+    candidates["am_pathogenicity"] = pd.to_numeric(
+        candidates["am_pathogenicity"],
+        errors="coerce"
     )
 
-    high_priority.insert(
-        0,
-        "Rank",
-        range(1, len(high_priority) + 1)
+    candidates["Conservation_Score"] = pd.to_numeric(
+        candidates["Conservation_Score"],
+        errors="coerce"
     )
 
-    columns = [
-        "Rank",
-        "ClinVar_HGVS",
-        "AlphaMissense_Position",
-        "Mean_AM_Score",
-        "Conservation_Score",
-        "Germline classification",
-        "Germline review status"
-    ]
+    candidates = candidates.sort_values(
+        by=[
+            "am_pathogenicity",
+            "Conservation_Score"
+        ],
+        ascending=[False, False],
+        na_position="last"
+    ).head(top_n)
 
-    ranked = high_priority[columns]
+    output_directory = Path(output_directory)
+    output_directory.mkdir(
+        parents=True,
+        exist_ok=True
+    )
 
-    output_path = Path(output_path)
-    output_path.parent.mkdir(parents=True, exist_ok=True)
+    output_path = (
+        output_directory / "HTT_Top_High_Priority_Candidates.csv"
+    )
 
-    ranked.to_csv(output_path, index=False)
-
-    return ranked
-
-
-def export_results_workbook(
-    base_path,
-    output_filename="HTT_Major_Project_Results.xlsx"
-):
-    base_path = Path(base_path)
-
-    files = {
-        "All_Variants": "HTT_Final_Prioritized_Variants.csv",
-        "Top_Candidates": "HTT_Top_48_Prioritized_Variants.csv",
-        "Conservation": "HTT_Mammalian_Conservation_Final.csv",
-        "Sensitivity": "HTT_Priority_Sensitivity_Analysis.csv",
-        "ClinVar_Comparison": "HTT_Priority_ClinVar_Comparison.csv"
-    }
-
-    output_path = base_path / output_filename
-
-    with pd.ExcelWriter(output_path, engine="openpyxl") as writer:
-        for sheet, filename in files.items():
-            path = base_path / filename
-
-            if path.exists():
-                data = pd.read_csv(path)
-                data.to_excel(
-                    writer,
-                    sheet_name=sheet,
-                    index=False
-                )
+    candidates.to_csv(
+        output_path,
+        index=False
+    )
 
     return output_path
