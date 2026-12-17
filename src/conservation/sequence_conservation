@@ -1,0 +1,71 @@
+from pathlib import Path
+from collections import Counter
+import numpy as np
+import pandas as pd
+from Bio import AlignIO
+
+
+def calculate_conservation(alignment_file):
+    alignment = AlignIO.read(alignment_file, "fasta")
+
+    human_record = next(
+        (
+            record for record in alignment
+            if "P42858" in record.id
+            or "human" in record.id.lower()
+        ),
+        None
+    )
+
+    if human_record is None:
+        raise ValueError("Human HTT sequence not found in alignment.")
+
+    human_sequence = str(human_record.seq)
+    results = []
+    human_position = 0
+
+    for column in range(alignment.get_alignment_length()):
+        residues = [
+            str(record.seq[column]).upper()
+            for record in alignment
+            if str(record.seq[column]).upper() not in ["-", "."]
+        ]
+
+        human_aa = human_sequence[column].upper()
+
+        if human_aa in ["-", "."]:
+            continue
+
+        human_position += 1
+        counts = Counter(residues)
+        total = len(residues)
+
+        probabilities = [
+            count / total for count in counts.values()
+        ]
+
+        entropy = -sum(
+            p * np.log2(p) for p in probabilities
+        )
+
+        if total > 1:
+            conservation = 1 - entropy / np.log2(total)
+        else:
+            conservation = 1.0
+
+        results.append({
+            "Human_Position": human_position,
+            "Human_AA": human_aa,
+            "Number_of_Sequences": total,
+            "Shannon_Entropy": entropy,
+            "Conservation_Score": conservation
+        })
+
+    return pd.DataFrame(results)
+
+
+def save_conservation_results(conservation_df, output_path):
+    output_path = Path(output_path)
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    conservation_df.to_csv(output_path, index=False)
+    return output_path
