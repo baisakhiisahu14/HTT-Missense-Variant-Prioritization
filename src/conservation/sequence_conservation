@@ -1,61 +1,77 @@
 from pathlib import Path
+import math
 from collections import Counter
-import numpy as np
+
 import pandas as pd
 from Bio import AlignIO
 
 
-def calculate_conservation(alignment_file):
-    alignment = AlignIO.read(alignment_file, "fasta")
+def calculate_conservation(alignment_file, human_id="P42858"):
+    alignment_file = Path(alignment_file)
 
-    human_record = next(
-        (
-            record for record in alignment
-            if "P42858" in record.id
-            or "human" in record.id.lower()
-        ),
-        None
+    if not alignment_file.exists():
+        raise FileNotFoundError(
+            f"Alignment file not found: {alignment_file}"
+        )
+
+    alignment = AlignIO.read(
+        str(alignment_file),
+        "fasta"
     )
 
-    if human_record is None:
-        raise ValueError("Human HTT sequence not found in alignment.")
+    human_records = [
+        record for record in alignment
+        if human_id in record.id
+    ]
 
-    human_sequence = str(human_record.seq)
+    if len(human_records) != 1:
+        raise ValueError(
+            f"Expected exactly one human sequence containing "
+            f"{human_id}; found {len(human_records)}."
+        )
+
+    human_sequence = str(human_records[0].seq)
     results = []
     human_position = 0
 
-    for column in range(alignment.get_alignment_length()):
+    for column_index in range(alignment.get_alignment_length()):
         residues = [
-            str(record.seq[column]).upper()
+            str(record.seq[column_index]).upper()
             for record in alignment
-            if str(record.seq[column]).upper() not in ["-", "."]
         ]
 
-        human_aa = human_sequence[column].upper()
-
-        if human_aa in ["-", "."]:
+        if human_sequence[column_index] in {"-", "."}:
             continue
 
         human_position += 1
-        counts = Counter(residues)
-        total = len(residues)
 
-        probabilities = [
-            count / total for count in counts.values()
+        valid_residues = [
+            residue for residue in residues
+            if residue not in {"-", ".", "X", "?"}
         ]
 
-        entropy = -sum(
-            p * np.log2(p) for p in probabilities
-        )
+        counts = Counter(valid_residues)
+        total = len(valid_residues)
 
-        if total > 1:
-            conservation = 1 - entropy / np.log2(total)
+        if total == 0:
+            entropy = float("nan")
+            conservation = float("nan")
         else:
-            conservation = 1.0
+            entropy = -sum(
+                (count / total) * math.log2(count / total)
+                for count in counts.values()
+            )
+
+            if total > 1:
+                conservation = 1 - (
+                    entropy / math.log2(total)
+                )
+            else:
+                conservation = 1.0
 
         results.append({
             "Human_Position": human_position,
-            "Human_AA": human_aa,
+            "Human_AA": human_sequence[column_index],
             "Number_of_Sequences": total,
             "Shannon_Entropy": entropy,
             "Conservation_Score": conservation
@@ -64,8 +80,13 @@ def calculate_conservation(alignment_file):
     return pd.DataFrame(results)
 
 
-def save_conservation_results(conservation_df, output_path):
+def save_conservation_data(df, output_path):
     output_path = Path(output_path)
-    output_path.parent.mkdir(parents=True, exist_ok=True)
-    conservation_df.to_csv(output_path, index=False)
+    output_path.parent.mkdir(
+        parents=True,
+        exist_ok=True
+    )
+
+    df.to_csv(output_path, index=False)
+
     return output_path
